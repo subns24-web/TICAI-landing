@@ -83,7 +83,11 @@ const SUPABASE_URL = 'https://xexcztrlcnqptlhjxqjg.supabase.co';
 
 // Settings tab: label → default value. Edit the values in the sheet, not here.
 const SETTINGS = {
-  date:      ['Workshop date & time (IST, yyyy-mm-dd hh:mm)', '2026-11-22 10:00'],
+  date:      ['Workshop date & time (IST, yyyy-mm-dd hh:mm)', '2026-12-19 10:00'],
+  // Batch: only payments made on/after this time belong to the current workshop. Earlier buyers
+  // stay in the sheet but get no emails for this batch, can pay again, and leave the Paid ₹99 tab.
+  // For the next batch, set it to the end of the previous workshop.
+  batch:     ['Current batch: count ₹99 payments from (IST, yyyy-mm-dd hh:mm)', '2026-11-22 12:00'],
   live:      ['Webinar link', ''],
   community: ['WhatsApp community link', 'https://chat.whatsapp.com/KUMcVB1BMy64Pvjbu79zj0'],
   feedback:  ['Feedback / bonus link', ''],
@@ -132,7 +136,9 @@ function checkRegistered_(email, phone) {
   const sh = ss_().getSheetByName(PAYMENTS_SHEET);
   if (!sh || sh.getLastRow() < 2) return { registered: false };
   const rows = sh.getRange(2, 1, sh.getLastRow() - 1, PAYMENT_HEADERS.length).getValues();
-  const match = rows.filter(r => String(r[COL.status - 1]).trim().toLowerCase() === 'captured' && (
+  const bs = batchStart_(s);
+  const match = rows.filter(r => String(r[COL.status - 1]).trim().toLowerCase() === 'captured' &&
+      planForRow_(r) !== 'course' && inBatch_(r, bs) && (
       (e && String(r[COL.email - 1]).trim().toLowerCase() === e) ||
       (ph.length === 10 && String(r[COL.phone - 1]).replace(/\D/g, '').slice(-10) === ph)))
     .sort((a, b) => (isDate_(b[0]) ? b[0].getTime() : 0) - (isDate_(a[0]) ? a[0].getTime() : 0))[0];
@@ -274,7 +280,7 @@ function installMinuteTimer_() {
 /**
  * Sends the webinar-link and thank-you emails NOW to everyone who has paid (Razorpay
  * "captured"), one of each per person, with a copy to you. These early copies are not
- * stamped in the sheet, so the scheduled ones still go on 22 Nov 9:00 AM and 12:30 PM IST.
+ * stamped in the sheet, so the scheduled ones still go at their times (9:00 AM and 12:30 PM IST on workshop day).
  * Runs once automatically after this code is saved; can also be run from the editor.
  */
 function sendLiveAndThanksNow() {
@@ -383,6 +389,23 @@ function oneTimeUpdates_() {
       }
     });
     props.setProperty('DONE_DATE_2026_11_22', new Date().toISOString());
+  }
+
+  // 19 Dec batch: move the Settings date off 22 Nov and empty the November webinar link, so the
+  // December emails never carry an old link (the script emails you if it is still empty at 9 AM).
+  if (!props.getProperty('DONE_BATCH_2026_12_19')) {
+    const sh = ensureSettings_();
+    const rows = sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues();
+    rows.forEach((r, i) => {
+      const v = isDate_(r[1]) ? Utilities.formatDate(r[1], ss_().getSpreadsheetTimeZone(), 'yyyy-MM-dd HH:mm') : String(r[1]).trim();
+      if (r[0] === SETTINGS.date[0] && (v === '' || /2026-11-22 10:00/.test(v))) {
+        sh.getRange(i + 2, 2).setValue(SETTINGS.date[1]);
+      }
+      if (r[0] === SETTINGS.live[0] && /live\.zoho\.in\/(cdwp-ajq-hyr|atcl-vlj-yal)/.test(v)) {
+        sh.getRange(i + 2, 2).setValue('');
+      }
+    });
+    props.setProperty('DONE_BATCH_2026_12_19', new Date().toISOString());
   }
 
   // Early test copies sent before a stage opened were stamped by an older version; clear
@@ -531,6 +554,7 @@ function runMessages() {
     if (last < 2) return;
     const rows = sh.getRange(2, 1, last - 1, PAYMENT_HEADERS.length).getValues();
     const now = Date.now();
+    const bs = batchStart_(s);   // earlier batches: no more emails, and they don't count as "already sent"
 
     // One set of messages per person: a buyer who paid more than once is messaged once per stage.
     const buyerKey = r => {
@@ -544,7 +568,7 @@ function runMessages() {
     const sentTo = {};   // stage key -> { buyerKey: true }
     STAGES.forEach(st => sentTo[st.key] = {});
     rows.forEach(r => {
-      if (String(r[COL.status - 1]).trim().toLowerCase() !== 'captured') return;
+      if (String(r[COL.status - 1]).trim().toLowerCase() !== 'captured' || !inBatch_(r, bs)) return;
       STAGES.forEach(st => {
         const v = String(r[st.col - 1] || '');
         if (v && v.indexOf('not sent') === -1 && buyerKey(r)) sentTo[st.key][buyerKey(r)] = true;
@@ -555,6 +579,7 @@ function runMessages() {
       const r = rows[i];
       const status = String(r[COL.status - 1]).trim().toLowerCase();
       if (status !== 'captured') continue;   // confirmed by Razorpay only
+      if (!inBatch_(r, bs)) continue;         // an earlier batch: done
       const testingNow = String(s.testing).trim().toUpperCase() === 'ON';
       const pid = String(r[1] || '');
       // Testing: a payment from the last 6 hours gets all four emails once, right away —
@@ -616,7 +641,7 @@ function runMessages() {
         if (!testing && k && sentTo[st.key][k]) { sh.getRange(i + 2, st.col).setValue(DUP + acctNote); r[st.col - 1] = DUP; continue; }
         if (MailApp.getRemainingDailyQuota() < 1) { console.error('Daily email quota used up; will retry.'); return; }
         // Testing preview of a later email (sent early): don't stamp it, so the real one still
-        // goes at its scheduled time (21 Nov 6 PM reminder, 22 Nov 9 AM webinar link, 12:30 PM thank-you).
+        // goes at its scheduled time (6 PM the day before, 9 AM webinar link, 12:30 PM thank-you).
         const preview = allNow && st.key !== 'welcome' && !st.due(now, start.getTime());
         const sSend = (allNow && !s.live) ? Object.assign({}, s, { live: 'https://example.com/webinar-link' }) : s;
         const result = sendStage_(st.key, buyer, sSend, start) + acctNote;
@@ -676,10 +701,10 @@ function message_(key, b, s, start) {
   const day = Number(Utilities.formatDate(start, 'Asia/Kolkata', 'd'));
   const suffix = (day % 100 >= 11 && day % 100 <= 13) ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[day % 10] || 'th');
   const time = Utilities.formatDate(start, 'Asia/Kolkata', 'h:mm a') + ' IST';
-  // e.g. "Sunday, 22nd November 2026 at 10:00 AM IST"
+  // e.g. "Saturday, 19th December 2026 at 10:00 AM IST"
   const when = Utilities.formatDate(start, 'Asia/Kolkata', 'EEEE') + ', ' + day + suffix + ' ' +
                Utilities.formatDate(start, 'Asia/Kolkata', 'MMMM yyyy') + ' at ' + time;
-  const dayShort = Utilities.formatDate(start, 'Asia/Kolkata', 'EEEE');   // e.g. "Sunday"
+  const dayShort = Utilities.formatDate(start, 'Asia/Kolkata', 'EEEE');   // e.g. "Saturday"
   const button = (url, label, color) => '<p style="margin:22px 0"><a href="' + escape_(url) +
     '" style="background:' + color + ';color:#fff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:10px;display:inline-block">' +
     label + '</a></p>';
@@ -1047,13 +1072,14 @@ function syncPaidTabs_() {
     ? pay.getRange(2, 1, pay.getLastRow() - 1, PAYMENT_HEADERS.length).getValues() : [];
   // While Testing is ON, ₹1 test payments (made on the ₹99 link) are listed in the ₹99 tab too.
   // Turn Testing OFF and they drop out, leaving only real buyers.
-  let testingOn = false;
-  try { testingOn = String(settings_().testing).trim().toUpperCase() === 'ON'; } catch (e) {}
+  let testingOn = false, bs = 0;
+  try { const s = settings_(); testingOn = String(s.testing).trim().toUpperCase() === 'ON'; bs = batchStart_(s); } catch (e) {}
   PAID_TABS.forEach(tab => {
     const byEmail = {};
     rows.forEach(r => {
       if (String(r[COL.status - 1]).trim().toLowerCase() !== 'captured' || planForRow_(r) !== tab.plan) return;
       if (!testingOn && Number(r[2]) === TEST_AMOUNT_PAISE / 100) return;   // ₹1 tests only while Testing is ON
+      if (!inBatch_(r, bs)) return;                                          // earlier batches drop out
       const email = String(r[COL.email - 1] || '').trim().toLowerCase();
       const key = email || String(r[COL.phone - 1] || '');
       if (!key) return;
@@ -1199,7 +1225,7 @@ function settings_() {
       // If Sheets turned the text into a date, read the time exactly as shown in the sheet, as IST.
       const txt = isDate_(v) ? Utilities.formatDate(v, ss_().getSpreadsheetTimeZone(), 'yyyy-MM-dd HH:mm') : out[k];
       out[k] = txt;
-      if (!txt || txt === '2026-11-14 11:00') out[k] = SETTINGS.date[1];   // old batch → 22 Nov 10:00
+      if (!txt || txt === '2026-11-14 11:00') out[k] = SETTINGS.date[1];   // empty → the batch date in this file
     }
   });
   return out;
@@ -1239,6 +1265,18 @@ function isDate_(v) {
 }
 
 /** Accepts a Date or "yyyy-mm-dd hh:mm" (read as India time). */
+/** Start of the current batch (ms), from Settings; 0 = no cut-off. */
+function batchStart_(s) {
+  const d = parseIST_(s.batch);
+  return d ? d.getTime() : 0;
+}
+
+/** True when a Payments row belongs to the current batch (₹4999 course rows always count). */
+function inBatch_(r, bs) {
+  if (!bs || planForRow_(r) === 'course') return true;
+  return isDate_(r[0]) && r[0].getTime() >= bs;
+}
+
 function parseIST_(v) {
   if (isDate_(v)) return v;
   const m = String(v || '').match(/(\d{4})-(\d{1,2})-(\d{1,2})[ T]+(\d{1,2}):(\d{2})/);
