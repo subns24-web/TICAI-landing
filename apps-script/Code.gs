@@ -780,12 +780,14 @@ function message_(key, b, s, start) {
                        '&next=' + encodeURIComponent('/courses') +
                        (b.newAccount ? '#pw=' + encodeURIComponent(ACADEMY_TEMP_PASSWORD) : '');
       return {
-        subject: (fullName ? first + ', your' : 'Your') + ' full TIC AI course is unlocked',
+        subject: (fullName ? first + ', welcome' : 'Welcome') + ' to TICAI Mastermind',
         html: hi +
-              '<p><b>Congratulations on taking the next step to transform your business using AI!</b> Your ₹4999 payment is received, and your <b>full TIC AI course</b> is now unlocked.<br>' +
-              'మీ ₹4999 payment అందింది. మీ <b>పూర్తి TIC AI course</b> ఇప్పుడు open అయింది.</p>' +
-              '<p>Every course, lesson, template and workflow on TIC AI Academy is now open to you. Take it one lesson at a time, and try each idea in your own business as you go.<br>' +
-              'TIC AI Academy లోని అన్ని courses, lessons, templates, workflows మీకు open. ఒక్కో lesson చేసి, మీ business లో try చేయండి.</p>' +
+              '<p><b>Congratulations on taking the next step to transform your business using AI!</b> Your ₹4999 payment is received, and you are now a <b>TICAI Mastermind</b> member.<br>' +
+              'మీ ₹4999 payment అందింది. మీరు ఇప్పుడు <b>TICAI Mastermind</b> సభ్యులు.</p>' +
+              '<p>On TIC AI Academy you can now use <b>Live sessions</b> (recordings of every live session), Vyapar GPT and the Community. ' +
+              'The <b>courses will open soon</b> — we will announce it in the Mastermind WhatsApp community.<br>' +
+              'TIC AI Academy లో ఇప్పుడు <b>Live sessions</b> (ప్రతి live session recording), Vyapar GPT, Community వాడుకోవచ్చు. ' +
+              '<b>Courses త్వరలో open అవుతాయి</b> — Mastermind WhatsApp community లో చెప్తాం.</p>' +
               mmCommunity +
               loginBox(b.newAccount
                 ? 'Password: <code style="font-size:16px;background:#fff;border:1px solid #e3ca7d;border-radius:6px;padding:2px 8px">' + ACADEMY_TEMP_PASSWORD + '</code>'
