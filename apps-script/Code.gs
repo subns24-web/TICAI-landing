@@ -90,6 +90,8 @@ const SETTINGS = {
   batch:     ['Current batch: count ₹99 payments from (IST, yyyy-mm-dd hh:mm)', '2026-11-22 12:00'],
   live:      ['Webinar link', ''],
   community: ['WhatsApp community link', 'https://chat.whatsapp.com/FsCY5ezgD1PEV1FeJdSlE4'],
+  // ₹4999 TICAI Mastermind buyers get this one (announcements community), not the ₹99 one.
+  mastermind: ['TICAI Mastermind WhatsApp announcements community link', 'https://chat.whatsapp.com/D7CNUrV3OdDBqUcjCFlVT8'],
   feedback:  ['Feedback / bonus link', ''],
   ownerWa:   ['Your WhatsApp number (for test messages)', ''],
   enabled:   ['Send messages to buyers (ON / OFF)', 'ON'],
@@ -233,6 +235,7 @@ function onOpen() {
       .addItem('Send the website-access test email to me', 'sendAccessTestToMe')
       .addItem('Create website logins for past buyers (no emails)', 'createAccountsForPastBuyers')
       .addItem('Check which package the last payments count as', 'checkPaymentPages')
+      .addItem('Send the Mastermind WhatsApp community link to all ₹4999 buyers', 'sendMastermindCommunityToAll')
       .addItem('Send all 5 test messages to me', 'sendTestToMe')
       .addItem('Resend already-sent emails to all buyers', 'resendToAllBuyers')
       .addItem('Send all 5 test messages to the latest form entry', 'sendTestToLatestLead')
@@ -729,6 +732,15 @@ function message_(key, b, s, start) {
       '<p style="margin:0">Login page: <a href="' + ACADEMY_URL + 'login">' + ACADEMY_URL.replace(/^https:\/\//, '') + 'login</a><br>' +
       'Login ID: <b>' + escape_(b.email) + '</b> (the email you registered with)<br>' + pwLine + '</p>' +
     '</div>';
+  // ₹4999 buyers: the TICAI Mastermind announcements community on WhatsApp.
+  const mmLink = s.mastermind || SETTINGS.mastermind[1];
+  const mmCommunity =
+    '<div style="border:1px solid #bfe9cf;background:#f2fbf5;border-radius:12px;padding:14px 18px;margin:18px 0">' +
+      '<p style="margin:0"><b>Join the TICAI Mastermind announcements community on WhatsApp</b> — live session dates, ' +
+      'webinar links and recordings are announced here first.<br>' +
+      'TICAI Mastermind WhatsApp announcements community లో join అవ్వండి — live sessions, webinar links, recordings ఇక్కడే ముందుగా చెప్తాం.</p>' +
+      button(mmLink, 'Join the Mastermind community', '#25D366') +
+    '</div>';
   const appBox =
     '<div style="border-top:1px solid #eee;margin-top:22px;padding-top:16px">' +
       '<p style="margin:0">You can also add TIC AI to your phone, so your courses are one tap away.<br>' +
@@ -774,6 +786,7 @@ function message_(key, b, s, start) {
               'మీ ₹4999 payment అందింది. మీ <b>పూర్తి TIC AI course</b> ఇప్పుడు open అయింది.</p>' +
               '<p>Every course, lesson, template and workflow on TIC AI Academy is now open to you. Take it one lesson at a time, and try each idea in your own business as you go.<br>' +
               'TIC AI Academy లోని అన్ని courses, lessons, templates, workflows మీకు open. ఒక్కో lesson చేసి, మీ business లో try చేయండి.</p>' +
+              mmCommunity +
               loginBox(b.newAccount
                 ? 'Password: <code style="font-size:16px;background:#fff;border:1px solid #e3ca7d;border-radius:6px;padding:2px 8px">' + ACADEMY_TEMP_PASSWORD + '</code>'
                 : 'Password: your current password (forgot it? tap "Forgot password?" on the login page)') +
@@ -783,6 +796,18 @@ function message_(key, b, s, start) {
         waTemplate: null, waParams: []
       };
     }
+    case 'mmcommunity': return {
+      subject: (fullName ? first + ', join' : 'Join') + ' the TICAI Mastermind announcements community',
+      html: hi +
+            '<p>As a <b>TICAI Mastermind</b> member, please join our new WhatsApp announcements community. ' +
+            'Live session dates, webinar links and new recordings are announced here first.<br>' +
+            '<b>TICAI Mastermind</b> సభ్యులుగా మా కొత్త WhatsApp announcements community లో join అవ్వండి. ' +
+            'Live sessions, webinar links, కొత్త recordings ఇక్కడే ముందుగా చెప్తాం.</p>' +
+            button(mmLink, 'Join the Mastermind community', '#25D366') +
+            '<p style="font-size:13px;color:#47576B">Your recordings are on TIC AI Academy → Live sessions: ' +
+            '<a href="' + ACADEMY_URL + 'live">' + ACADEMY_URL.replace(/^https:\/\//, '') + 'live</a></p>',
+      waTemplate: null, waParams: []
+    };
     case 'reminder': return {
       subject: (fullName ? first + ', see' : 'See') + ' you tomorrow at ' + time,
       html: hi +
@@ -1377,4 +1402,36 @@ function setup() {
   console.log('Setup done: tabs ready, 1-minute timer installed, ' + notes.join(', ') + '.');
   MailApp.sendEmail(OWNER_EMAIL, 'TIC-AI sheet connected ✅',
     'Your workshop sheet is connected (' + notes.join(', ') + '): ' + ss_().getUrl());
+}
+
+/**
+ * One email per ₹4999 (TICAI Mastermind) buyer with the Mastermind WhatsApp announcements
+ * community link. New ₹4999 buyers already get it in their course email; this is for people who
+ * paid before the community existed. Each email address is sent to once (safe to run again).
+ * Run from the TIC-AI menu in the sheet, or from the editor.
+ */
+function sendMastermindCommunityToAll() {
+  const s = settings_();
+  const start = workshopStart_(s);
+  const props = PropertiesService.getScriptProperties();
+  const sh = sheet_(PAYMENTS_SHEET, PAYMENT_HEADERS);
+  if (sh.getLastRow() < 2) return 'No buyers yet.';
+  const seen = {}, out = [];
+  sh.getRange(2, 1, sh.getLastRow() - 1, PAYMENT_HEADERS.length).getValues().forEach(r => {
+    if (String(r[COL.status - 1]).trim().toLowerCase() !== 'captured' || planForRow_(r) !== 'course') return;
+    const buyer = { name: String(r[COL.name - 1] || ''), email: String(r[COL.email - 1] || '').trim(),
+                    phone: String(r[COL.phone - 1] || '') };
+    const key = buyer.email.toLowerCase();
+    if (!key || seen[key]) return;
+    seen[key] = true;
+    if (props.getProperty('MM_COMMUNITY_' + key)) { out.push(buyer.email + ': already sent'); return; }
+    if (MailApp.getRemainingDailyQuota() < 1) { out.push(buyer.email + ': email quota used up, run again tomorrow'); return; }
+    const res = sendStage_('mmcommunity', buyer, s, start);
+    props.setProperty('MM_COMMUNITY_' + key, new Date().toISOString());
+    out.push(buyer.email + ': ' + res);
+  });
+  const msg = out.join('\n') || 'No ₹4999 buyers found.';
+  console.log(msg);
+  try { SpreadsheetApp.getUi().alert(msg); } catch (e) { /* run from the editor */ }
+  return msg;
 }
