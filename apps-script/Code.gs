@@ -89,7 +89,7 @@ const SETTINGS = {
   // For the next batch, set it to the end of the previous workshop.
   batch:     ['Current batch: count ₹99 payments from (IST, yyyy-mm-dd hh:mm)', '2026-11-22 12:00'],
   live:      ['Webinar link', ''],
-  community: ['WhatsApp community link', 'https://chat.whatsapp.com/KUMcVB1BMy64Pvjbu79zj0'],
+  community: ['WhatsApp community link', 'https://chat.whatsapp.com/FsCY5ezgD1PEV1FeJdSlE4'],
   feedback:  ['Feedback / bonus link', ''],
   ownerWa:   ['Your WhatsApp number (for test messages)', ''],
   enabled:   ['Send messages to buyers (ON / OFF)', 'ON'],
@@ -406,6 +406,18 @@ function oneTimeUpdates_() {
       }
     });
     props.setProperty('DONE_BATCH_2026_12_19', new Date().toISOString());
+  }
+
+  // New WhatsApp community for ₹99 buyers (Dec 2026): swap the old link in Settings once.
+  if (!props.getProperty('DONE_WA_COMMUNITY_2026_12')) {
+    const sh = ensureSettings_();
+    const rows = sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues();
+    rows.forEach((r, i) => {
+      if (r[0] === SETTINGS.community[0] && /KUMcVB1BMy64Pvjbu79zj0/.test(String(r[1]))) {
+        sh.getRange(i + 2, 2).setValue(SETTINGS.community[1]);
+      }
+    });
+    props.setProperty('DONE_WA_COMMUNITY_2026_12', new Date().toISOString());
   }
 
   // Early test copies sent before a stage opened were stamped by an older version; clear
