@@ -59,7 +59,7 @@ function isWorkshopAmount_(paise) {
 }
 const WORKSHOP_NAME = 'TIC-AI Live AI Workshop (Telugu)';
 const SENDER_NAME   = 'TIC-AI Workshop';
-const WORKSHOP_HOURS = 2;   // 10 AM – 12 PM
+const WORKSHOP_HOURS = 3;   // 10 AM – 1 PM
 
 const LEADS_SHEET    = 'Leads';
 const PAYMENTS_SHEET = 'Payments';
