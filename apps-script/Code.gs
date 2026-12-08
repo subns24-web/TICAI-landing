@@ -88,6 +88,9 @@ const SETTINGS = {
   // stay in the sheet but get no emails for this batch, can pay again, and leave the Paid ₹99 tab.
   // For the next batch, set it to the end of the previous workshop.
   batch:     ['Current batch: count ₹99 payments from (IST, yyyy-mm-dd hh:mm)', '2026-11-22 12:00'],
+  // Earlier ₹99 buyers who missed their workshop: their payment IDs here move them into this batch
+  // (they get this batch's emails and show in the Paid ₹99 tab).
+  carry:     ['Also include these earlier ₹99 payments in this batch (payment IDs, comma-separated)', ''],
   live:      ['Webinar link', ''],
   community: ['WhatsApp community link', 'https://chat.whatsapp.com/FsCY5ezgD1PEV1FeJdSlE4'],
   // ₹4999 TICAI Mastermind buyers get this one (announcements community), not the ₹99 one.
@@ -409,6 +412,30 @@ function oneTimeUpdates_() {
       }
     });
     props.setProperty('DONE_BATCH_2026_12_19', new Date().toISOString());
+  }
+
+  // 19 Dec batch: the two November buyers who missed their workshop join this batch. Their
+  // welcome/reminder/webinar/thank-you stamps are cleared so they get the 19 Dec emails
+  // (welcome right away, with the new date and WhatsApp link). Website access is kept.
+  if (!props.getProperty('DONE_CARRY_2026_12_19')) {
+    const ids = ['pay_U1JyRIJiLM2I4k', 'pay_U1vrcy5CEXhTzT'];
+    const st = ensureSettings_();
+    const srows = st.getRange(2, 1, st.getLastRow() - 1, 2).getValues();
+    srows.forEach((r, i) => {
+      if (r[0] !== SETTINGS.carry[0]) return;
+      const have = String(r[1] || '').split(/[\s,]+/).filter(Boolean);
+      ids.forEach(id => { if (have.indexOf(id) === -1) have.push(id); });
+      st.getRange(i + 2, 2).setValue(have.join(', '));
+    });
+    const pay = ss_().getSheetByName(PAYMENTS_SHEET);
+    if (pay && pay.getLastRow() > 1) {
+      const pids = pay.getRange(2, 2, pay.getLastRow() - 1, 1).getValues();
+      pids.forEach((r, i) => {
+        if (ids.indexOf(String(r[0]).trim()) === -1) return;
+        STAGES.forEach(sg => { if (sg.key !== 'access') pay.getRange(i + 2, sg.col).setValue(''); });
+      });
+    }
+    props.setProperty('DONE_CARRY_2026_12_19', new Date().toISOString());
   }
 
   // New WhatsApp community for ₹99 buyers (Dec 2026): swap the old link in Settings once.
@@ -1305,14 +1332,17 @@ function isDate_(v) {
 
 /** Accepts a Date or "yyyy-mm-dd hh:mm" (read as India time). */
 /** Start of the current batch (ms), from Settings; 0 = no cut-off. */
+let CARRY_IDS_ = {};
 function batchStart_(s) {
+  CARRY_IDS_ = {};
+  String(s.carry || '').split(/[\s,]+/).forEach(id => { if (/^pay_/.test(id)) CARRY_IDS_[id] = true; });
   const d = parseIST_(s.batch);
   return d ? d.getTime() : 0;
 }
 
 /** True when a Payments row belongs to the current batch (₹4999 course rows always count). */
 function inBatch_(r, bs) {
-  if (!bs || planForRow_(r) === 'course') return true;
+  if (!bs || planForRow_(r) === 'course' || CARRY_IDS_[String(r[1] || '').trim()]) return true;
   return isDate_(r[0]) && r[0].getTime() >= bs;
 }
 
