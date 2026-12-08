@@ -192,7 +192,7 @@ Until the key is set, buyers still get the email and the column says
 |---|---|---|
 | `OWNER_EMAIL` | `subns24@gmail.com` | Who gets the "new payment" and "add live link" emails; reply-to on buyer emails |
 | `AMOUNT_PAISE` | `9900` | ₹99 payments are recorded (earlier ₹199 payments, `OLD_AMOUNT_PAISE`, still count). Change if the price changes |
-| `WORKSHOP_HOURS` | `2` | Workshop length (10 AM – 12 PM) — the thank-you goes 30 min after it ends |
+| `WORKSHOP_HOURS` | `3` | Workshop length (10 AM – 1 PM) — the thank-you goes 30 min after it ends |
 
 Gmail limit for scripts: **about 100 emails/day** on a free Google account (1,500 on Google Workspace).
 Each buyer gets 4 emails spread over several days, so this covers ~100 new buyers a day. If the limit
