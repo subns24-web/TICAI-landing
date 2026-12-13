@@ -438,6 +438,30 @@ function oneTimeUpdates_() {
     props.setProperty('DONE_CARRY_2026_12_19', new Date().toISOString());
   }
 
+  // 13 Dec: the welcome again + an early reminder to every ₹99 buyer in the 19 Dec batch, once.
+  // Not stamped in the sheet, so the scheduled reminder, webinar link and thank-you still go.
+  if (!props.getProperty('DONE_NUDGE_2026_12_13')) {
+    props.setProperty('DONE_NUDGE_2026_12_13', new Date().toISOString());   // never twice, even on error
+    const s = settings_();
+    if (String(s.enabled).trim().toUpperCase() !== 'OFF') {
+      const start = workshopStart_(s), bs = batchStart_(s);
+      const pay = ss_().getSheetByName(PAYMENTS_SHEET);
+      const rows = pay && pay.getLastRow() > 1 ? pay.getRange(2, 1, pay.getLastRow() - 1, PAYMENT_HEADERS.length).getValues() : [];
+      const seen = {}, log = [];
+      rows.forEach(r => {
+        if (String(r[COL.status - 1]).trim().toLowerCase() !== 'captured' || planForRow_(r) !== 'academy') return;
+        if (Number(r[2]) !== 99 || !inBatch_(r, bs)) return;   // real ₹99 payments only (no ₹1/₹2 tests)
+        const email = String(r[COL.email - 1] || '').trim().toLowerCase();
+        if (!email || seen[email]) return;
+        seen[email] = true;
+        const buyer = { name: String(r[COL.name - 1] || ''), email: email, phone: String(r[COL.phone - 1] || '') };
+        log.push(email + ' — welcome: ' + sendStage_('welcome', buyer, s, start) + ' | reminder: ' + sendStage_('nudge', buyer, s, start));
+      });
+      MailApp.sendEmail(OWNER_EMAIL, 'Sent: welcome + early reminder to ' + log.length + ' ₹99 buyers',
+        (log.join('\n') || 'No ₹99 buyers in the current batch.') + '\n\nThe scheduled reminder, webinar link and thank-you still go as normal.');
+    }
+  }
+
   // New WhatsApp community for ₹99 buyers (Dec 2026): swap the old link in Settings once.
   if (!props.getProperty('DONE_WA_COMMUNITY_2026_12')) {
     const sh = ensureSettings_();
@@ -847,6 +871,19 @@ function message_(key, b, s, start) {
             '<p>Please keep both charged and your internet on. We\'ll send the webinar link one hour before we start.</p>' +
             button(s.community, 'Open the WhatsApp community', '#25D366'),
       waTemplate: 'sntg_reminder', waParams: [first, when]
+    };
+    case 'nudge': return {
+      subject: (fullName ? first + ', see' : 'See') + ' you on ' + dayShort + ', ' + day + suffix + ' ' +
+               Utilities.formatDate(start, 'Asia/Kolkata', 'MMMM') + ' at ' + time,
+      html: hi +
+            '<p>A quick reminder: your seat for our workshop is confirmed, and we\'re looking forward to seeing you.<br>' +
+            'మీ workshop seat confirm అయింది. మిమ్మల్ని కలవడానికి ఎదురు చూస్తున్నాం.</p>' +
+            '<p>📅 <b>' + escape_(when) + '</b></p>' +
+            '<p>Please block this time in your calendar now.<br>ఈ సమయాన్ని ఇప్పుడే మీ calendar లో పెట్టుకోండి.</p>' +
+            devices +
+            '<p>We\'ll send the webinar link one hour before we start. If you haven\'t yet, join our WhatsApp community for updates:</p>' +
+            button(s.community, 'Join the WhatsApp community', '#25D366'),
+      waTemplate: null, waParams: []
     };
     case 'live': return {
       subject: (fullName ? first + ', we' : 'We') + ' start at ' + time + '. Here is your webinar link',
