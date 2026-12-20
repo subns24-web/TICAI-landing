@@ -42,6 +42,10 @@ canvas.fx{position:absolute;inset:0;pointer-events:none}
 .pip.seen{background:rgba(244,195,32,.45)}
 .label{font:600 24px var(--f);color:var(--muted);flex:1}
 .nav{display:flex;gap:14px}
+.prog{width:320px;height:10px;border-radius:5px;background:rgba(255,255,255,.14);overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--gold);border-radius:5px}
+.paused{font:800 24px var(--f);color:var(--gold);display:none}
+.paused.on{display:block}
 .nav button{height:64px;padding:0 30px;border-radius:18px;border:2px solid var(--line);background:rgba(255,255,255,.06);color:#fff;font:700 24px var(--f);transition:all .2s}
 .nav button:hover{background:rgba(255,255,255,.14)}
 .nav .next{background:var(--gold);color:var(--gold-ink);border-color:var(--gold)}
@@ -108,7 +112,7 @@ input[type=range]::-moz-range-thumb{width:48px;height:48px;border-radius:50%;bac
 .demo{display:grid;grid-template-columns:1fr 1fr;gap:50px;margin-top:40px;align-items:start}
 .bubble{border-radius:34px;padding:38px 42px;font:600 36px/1.55 var(--f);min-height:120px}
 .you{background:var(--brand);border-bottom-right-radius:8px}
-.ai{background:#fff;color:var(--ink);border-bottom-left-radius:8px;font:500 30px/1.6 var(--f);white-space:pre-wrap;min-height:470px}
+.ai{background:#fff;color:var(--ink);border-bottom-left-radius:8px;font:500 27px/1.5 var(--f);white-space:pre-wrap;min-height:420px}
 .who{font:800 24px var(--f);letter-spacing:1px;margin-bottom:16px;text-transform:uppercase}
 .you .who{color:#bcd6ff}.ai .who{color:var(--brand)}
 .caret{display:inline-block;width:3px;height:1em;background:currentColor;vertical-align:-4px;margin-left:3px;animation:blink 1s steps(1) infinite}
@@ -240,7 +244,7 @@ input[type=range]::-moz-range-thumb{width:48px;height:48px;border-radius:50%;bac
       <button class="flip"><div class="card"><div class="face front"><small>అనుకుంటాం</small><p>"చాలా ఖర్చు అవుతుంది."</p></div><div class="face back"><small>నిజం</small><p>ఈ రోజు వాడేవి అన్నీ ఉచిత tools.</p></div></div></button>
       <button class="flip"><div class="card"><div class="face front"><small>అనుకుంటాం</small><p>"AI నా పని తీసేసుకుంటుంది."</p></div><div class="face back"><small>నిజం</small><p>AI మీ assistant. Boss మీరే. 👑</p></div></div></button>
     </div>
-    <div class="hint in d4" style="margin-top:30px">👆 ఒక్కో card మీద click చేయండి</div>
+    <div class="hint in d4" style="margin-top:30px">👀 అపోహ → నిజం — ఒక్కొక్కటి చూడండి</div>
   </section>
 
   <!-- S4 · Live typing demo -->
@@ -265,7 +269,7 @@ input[type=range]::-moz-range-thumb{width:48px;height:48px;border-radius:50%;bac
       <div class="rung"><span class="q">మీ business గురించి మీకు తెలుసా?</span><span class="yes">✅</span></div>
       <div class="rung final"><span class="q">అయితే మీరు AI కూడా వాడగలరు.</span><span class="yes">💪</span></div>
     </div>
-    <div class="hint in d2" style="margin-top:30px">👆 Click / → తో ఒక్కొక్కటి చూపించండి</div>
+    <div class="hint in d2" style="margin-top:30px">💬 Chat లో "YES" అని type చేయండి ✅</div>
   </section>
 
   <!-- S6 · Set the intent -->
@@ -310,7 +314,8 @@ input[type=range]::-moz-range-thumb{width:48px;height:48px;border-radius:50%;bac
   <div class="bottom">
     <div class="pips" id="pips"></div>
     <div class="label" id="label"></div>
-    <div class="nav"><button id="prev">←</button><button class="next" id="next">తర్వాత →</button></div>
+    <div class="prog"><i id="bar"></i></div><div class="paused" id="paused">⏸ Paused</div>
+    <div class="nav" style="display:none"><button id="prev">←</button><button class="next" id="next">తర్వాత →</button></div>
   </div>
 </div>
 
@@ -318,8 +323,8 @@ input[type=range]::-moz-range-thumb{width:48px;height:48px;border-radius:50%;bac
   <div>
     <div class="play"></div>
     <h1>Click to start (full screen + music)</h1>
-    <p><kbd>→</kbd> / <kbd>Space</kbd> next &nbsp; <kbd>←</kbd> back &nbsp; <kbd>F</kbd> full screen &nbsp; <kbd>M</kbd> music on/off<br>
-    Cards, buttons and the slider are clickable — use them live with your audience.</p>
+    <p>Plays automatically &amp; loops. &nbsp; <kbd>Space</kbd> pause &nbsp; <kbd>→</kbd> skip &nbsp; <kbd>←</kbd> back &nbsp; <kbd>F</kbd> full screen &nbsp; <kbd>M</kbd> music on/off<br>
+    Everything animates by itself — just share the screen.</p>
   </div>
 </div>
 
@@ -340,8 +345,8 @@ input[type=range]::-moz-range-thumb{width:48px;height:48px;border-radius:50%;bac
     scenes.forEach((s,k) => s.classList.toggle('on', k === idx));
     [...pips.children].forEach((p,k) => { p.classList.toggle('on', k === idx); if (k < idx) p.classList.add('seen'); });
     $('#label').textContent = `${idx+1} / ${scenes.length} · ${scenes[idx].dataset.label}`;
-    $('#next').style.visibility = idx === scenes.length-1 ? 'hidden' : 'visible';
     hooks[idx] && hooks[idx]();
+    window.__auto && window.__auto(idx);
   }
   // Belief ladder reveals rung by rung before moving on
   function next(){
@@ -385,8 +390,6 @@ input[type=range]::-moz-range-thumb{width:48px;height:48px;border-radius:50%;bac
 This is a gentle reminder that Invoice #2041 for ₹45,000 is now 90 days overdue.
 
 We value our long relationship and request you to kindly clear the payment by 26 December.
-
-If you have already paid, please share the details and ignore this note.
 
 Warm regards,
 Lakshmi Traders`;
@@ -437,7 +440,8 @@ Lakshmi Traders`;
     if (document.activeElement === goal && e.key !== 'Enter' && e.key !== 'Escape') return;
     if (e.key === 'Enter' && document.activeElement === goal){ goal.blur(); return; }
     const k = e.key.toLowerCase();
-    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown'){ e.preventDefault(); next(); }
+    if (e.key === ' '){ e.preventDefault(); togglePause(); }
+    else if (e.key === 'ArrowRight' || e.key === 'PageDown'){ e.preventDefault(); go((idx+1) % scenes.length); }
     else if (e.key === 'ArrowLeft' || e.key === 'PageUp') go(idx-1);
     else if (k === 'f') fullscreen();
     else if (k === 'm') toggleMusic();
@@ -475,6 +479,39 @@ Lakshmi Traders`;
   function toggleMusic(){ if (!ac) return startMusic(); on = !on; gain.gain.cancelScheduledValues(ac.currentTime); gain.gain.linearRampToValueAtTime(on ? .7 : 0, ac.currentTime + .6); }
   function fullscreen(){ const d = document, el = d.documentElement;
     if (!d.fullscreenElement) (el.requestFullscreen || el.webkitRequestFullscreen || (()=>{})).call(el); else (d.exitFullscreen || d.webkitExitFullscreen).call(d); }
+
+
+  /* ---------- AUTO-PLAY ---------- */
+  const DUR = [14000, 13000, 15000, 19000, 19000, 13000, 22000, 12000, 16000];
+  let timers = [], paused = false, t0 = 0, raf;
+  const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+  const typeInto = (text, start) => { for (let i = 0; i <= text.length; i++) later(() => { goal.value = text.slice(0, i); setGoal(); }, start + i*70); };
+  const AUTO = [
+    () => { $$('.prep button').forEach((b,i) => { b.classList.remove('done'); later(() => b.click(), 3500 + i*1400); }); },
+    () => { later(() => { let v = +hrs.value; const t = setInterval(() => { if (v >= 10){ clearInterval(t); return; } v++; hrs.value = v; updHrs(); }, 250); timers.push(t); }, 5000); },
+    () => { $$('.pain').forEach(p => p.classList.remove('sel')); updCount(); [0,1,3,4].forEach((n,i) => later(() => $$('.pain')[n].click(), 3500 + i*1600)); },
+    () => { $$('.flip').forEach((f,i) => { f.classList.remove('open'); later(() => f.click(), 3500 + i*1900); }); },
+    () => {},
+    () => { $$('.rung').forEach((r,i) => { r.classList.remove('show'); later(() => { r.classList.add('show'); if (i === 3) burst(960, 760, 140); }, 1800 + i*1900); }); },
+    () => { goal.value = ''; setGoal();
+            typeInto('payment reminders', 2500); later(() => $('#cando').click(), 6000);
+            later(() => { goal.value = ''; }, 10000); typeInto('quotations', 10300); later(() => $('#cando').click(), 13000);
+            later(() => { goal.value = ''; }, 16000); typeInto('English letters', 16300); later(() => $('#cando').click(), 19000); },
+    () => {},
+    () => { $('#cd').innerHTML = '<span>🚀</span>'; later(() => $('#go').click(), 2500); }
+  ];
+  function updCount(){ const n = $$('.pain.sel').length;
+    $('#count').innerHTML = n ? `<b>${n}</b> సమస్యలు — ఈ రోజు ఇవన్నీ <b>మీ phone లోనే</b> పరిష్కరిస్తాం ✨` : '💬 Chat లో మీ number చెప్పండి — 1, 2, 3…'; }
+  function tick(){ const p = Math.min(1, (performance.now() - t0) / DUR[idx]); $('#bar').style.width = (p*100) + '%'; raf = requestAnimationFrame(tick); }
+  window.__auto = i => {
+    timers.forEach(t => { clearTimeout(t); clearInterval(t); }); timers = []; cancelAnimationFrame(raf);
+    if (i === 0) $$('.pip').forEach(p => p.classList.remove('seen'));
+    if (paused) { $('#bar').style.width = '0%'; return; }
+    t0 = performance.now(); tick();
+    AUTO[i] && AUTO[i]();
+    later(() => go((i+1) % scenes.length), DUR[i]);
+  };
+  function togglePause(){ paused = !paused; $('#paused').classList.toggle('on', paused); go(idx); }
 
   $('#start').onclick = () => { $('#start').remove(); fullscreen(); startMusic(); go(0); };
   go(0);
