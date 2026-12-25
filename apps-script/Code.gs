@@ -177,39 +177,28 @@ function alreadyRegisteredEmail_(buyer, row, s) {
                Utilities.formatDate(start, 'Asia/Kolkata', 'MMMM yyyy') + ' at ' +
                Utilities.formatDate(start, 'Asia/Kolkata', 'h:mm a') + ' IST';
   const paidAt = isDate_(row[0]) ? Utilities.formatDate(row[0], 'Asia/Kolkata', "d MMM yyyy, h:mm a") + ' IST' : '';
-  const btn = (url, label, color) => '<p style="margin:18px 0"><a href="' + escape_(url) +
+  const button_ = (url, label, color) => '<p style="margin:18px 0"><a href="' + escape_(url) +
     '" style="background:' + color + ';color:#fff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:10px;display:inline-block">' +
     label + '</a></p>';
   const webinar = s.live
-    ? '<p><b>Your webinar link:</b></p>' + btn(s.live, 'Join the webinar', '#004AAD') +
-      '<p style="color:#47576B;font-size:13px">' + escape_(s.live) + '</p>'
-    : '<p>Webinar link మీకు <b>' +
-      escape_(Utilities.formatDate(new Date(start.getTime() - HOUR), 'Asia/Kolkata', "d MMMM, h:mm a")) +
-      ' IST</b> కి (workshop కి 1 గంట ముందు) email లో వస్తుంది.<br>The webinar link will be emailed to you on <b>' +
-      escape_(Utilities.formatDate(new Date(start.getTime() - HOUR), 'Asia/Kolkata', "EEEE, d MMMM yyyy 'at' h:mm a")) +
-      ' IST</b>, one hour before we start.</p>';
-  const login = ACADEMY_URL + 'login?email=' + encodeURIComponent(String(buyer.email || '').trim()) +
-                '#pw=' + encodeURIComponent(ACADEMY_TEMP_PASSWORD);
+    ? button_(s.live, 'Join the webinar', '#004AAD') + '<p style="color:#47576B;font-size:13px">Link: ' + escape_(s.live) + '</p>'
+    : '<p>Webinar link <b>' + escape_(Utilities.formatDate(new Date(start.getTime() - HOUR), 'Asia/Kolkata', "d MMMM, h:mm a")) +
+      ' IST</b> కి (1 గంట ముందు) email లో వస్తుంది.</p>';
   const first = name.split(/\s+/)[0];
   const html =
-    (name ? '<p>నమస్కారం ' + escape_(name) + ' గారు 🙏<br>Hi ' + escape_(first) + ',</p>' : '<p>నమస్కారం 🙏<br>Hi there,</p>') +
-    '<p>Good news: you\'re <b>already registered</b>, so there\'s no need to pay again.<br>' +
-    'మీరు ఇప్పటికే register అయ్యారు. మళ్ళీ pay చేయాల్సిన అవసరం లేదు.</p>' +
-    '<div style="border:1px solid #DDE6F2;background:#F3F7FD;border-radius:12px;padding:14px 18px;margin:16px 0">' +
-      '<p style="margin:0 0 6px"><b>Your payment / మీ payment</b></p>' +
+    (name ? '<p>నమస్కారం ' + escape_(name) + ' గారు 🙏</p>' : '<p>నమస్కారం 🙏</p>') +
+    '<p>Good news: మీ seat <b>already confirm</b> ✅ మళ్ళీ pay చేయక్కర్లేదు!</p>' +
+    '<div style="border:1px solid #DDE6F2;background:#F3F7FD;border-radius:12px;padding:12px 18px;margin:16px 0">' +
       '<p style="margin:0;font-size:14px">' +
         'Amount: <b>₹' + escape_(String(row[2])) + '</b>' + (paidAt ? '<br>Paid on: <b>' + escape_(paidAt) + '</b>' : '') +
         (row[1] ? '<br>Payment ID: <b>' + escape_(String(row[1])) + '</b>' : '') + '</p>' +
     '</div>' +
-    '<p>📅 <b>' + escape_(when) + '</b></p>' +
-    '<p>Please join the call on your <b>laptop</b>, and keep your <b>phone</b> with you. We will practice on the phone together during the session.<br>' +
-    'Call లో laptop తో join అవ్వండి, మీ phone దగ్గర ఉంచుకోండి.</p>' +
+    '<p style="font-size:16px">📅 <b>' + escape_(when) + '</b></p>' +
+    '<p>💻 <b>Laptop</b> తో join, 📱 <b>phone</b> చేతిలో — live practice చేస్తాం!</p>' +
     webinar +
-    '<p>If you haven\'t yet, join our WhatsApp community for updates:</p>' +
-    btn(s.community, 'Join the WhatsApp community', '#25D366') +
-    '';
+    button_(s.community, 'Join the WhatsApp community', '#25D366');
   return { to: buyer.email, name: SENDER_NAME, replyTo: OWNER_EMAIL,
-           subject: (first ? first + ', you\'re' : 'You\'re') + ' already registered. See you on ' + Utilities.formatDate(start, 'Asia/Kolkata', 'EEEE'),
+           subject: '✅ ' + (first ? first + ', మీరు' : 'మీరు') + ' already registered — see you on ' + Utilities.formatDate(start, 'Asia/Kolkata', 'EEEE'),
            htmlBody: emailLayout_(html) };
 }
 
@@ -756,14 +745,11 @@ function sendStage_(key, buyer, s, start) {
   return Utilities.formatDate(new Date(), 'Asia/Kolkata', 'dd MMM HH:mm') + ' · ' + parts.join(' · ');
 }
 
-/** The four messages. Email HTML + the WhatsApp template name and its {{1}}, {{2}}… values. */
+/** The messages. Short, Telugu + English mixed. Email HTML + the WhatsApp template name and its {{1}}, {{2}}… values. */
 function message_(key, b, s, start) {
   const fullName = String(b.name || '').trim();
   const first = fullName.split(/\s+/)[0] || 'there';
-  const hi = fullName
-    ? '<p>నమస్కారం ' + escape_(fullName) + ' గారు 🙏<br>Hi ' + escape_(first) + ',</p>'
-    : '<p>నమస్కారం 🙏<br>Hi there,</p>';
-  const nm = fullName ? first + ', ' : '';
+  const hi = fullName ? '<p>నమస్కారం ' + escape_(fullName) + ' గారు 🙏</p>' : '<p>నమస్కారం 🙏</p>';
   const day = Number(Utilities.formatDate(start, 'Asia/Kolkata', 'd'));
   const suffix = (day % 100 >= 11 && day % 100 <= 13) ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[day % 10] || 'th');
   const time = Utilities.formatDate(start, 'Asia/Kolkata', 'h:mm a') + ' IST';
@@ -771,139 +757,102 @@ function message_(key, b, s, start) {
   const when = Utilities.formatDate(start, 'Asia/Kolkata', 'EEEE') + ', ' + day + suffix + ' ' +
                Utilities.formatDate(start, 'Asia/Kolkata', 'MMMM yyyy') + ' at ' + time;
   const dayShort = Utilities.formatDate(start, 'Asia/Kolkata', 'EEEE');   // e.g. "Saturday"
-  const button = (url, label, color) => '<p style="margin:22px 0"><a href="' + escape_(url) +
+  const button = (url, label, color) => '<p style="margin:20px 0"><a href="' + escape_(url) +
     '" style="background:' + color + ';color:#fff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:10px;display:inline-block">' +
     label + '</a></p>';
-  const devices =
-    '<p>Please join the call on your <b>laptop</b>, and keep your <b>phone</b> with you. We will practice on the phone together during the session.<br>' +
-    'Call లో laptop తో join అవ్వండి, మీ phone దగ్గర ఉంచుకోండి. Session లో phone మీద కలిసి practice చేద్దాం.</p>';
+  const dateLine = '<p style="font-size:16px">📅 <b>' + escape_(when) + '</b></p>';
+  const devices = '<p>💻 <b>Laptop</b> తో join, 📱 <b>phone</b> చేతిలో — live practice చేస్తాం!</p>';
+  const small = t => '<p style="font-size:13px;color:#47576B">' + t + '</p>';
+  const pwCode = pw => '<code style="font-size:16px;background:#fff;border:1px solid #e3ca7d;border-radius:6px;padding:2px 8px">' + pw + '</code>';
   const loginBox = (pwLine) =>
     '<div style="border:1px solid #e3ca7d;background:#fdfbf3;border-radius:12px;padding:14px 18px;margin:18px 0">' +
-      '<p style="margin:0 0 8px"><b>Your login details / మీ login వివరాలు</b></p>' +
-      '<p style="margin:0">Login page: <a href="' + ACADEMY_URL + 'login">' + ACADEMY_URL.replace(/^https:\/\//, '') + 'login</a><br>' +
-      'Login ID: <b>' + escape_(b.email) + '</b> (the email you registered with)<br>' + pwLine + '</p>' +
+      '<p style="margin:0 0 6px"><b>మీ login details</b></p>' +
+      '<p style="margin:0">Login: <a href="' + ACADEMY_URL + 'login">' + ACADEMY_URL.replace(/^https:\/\//, '') + 'login</a><br>' +
+      'Login ID: <b>' + escape_(b.email) + '</b><br>' + pwLine + '</p>' +
     '</div>';
   // ₹4999 buyers: the TICAI Mastermind announcements community on WhatsApp.
   const mmLink = s.mastermind || SETTINGS.mastermind[1];
-  const mmCommunity =
-    '<div style="border:1px solid #bfe9cf;background:#f2fbf5;border-radius:12px;padding:14px 18px;margin:18px 0">' +
-      '<p style="margin:0"><b>Join the TICAI Mastermind announcements community on WhatsApp</b> — live session dates, ' +
-      'webinar links and recordings are announced here first.<br>' +
-      'TICAI Mastermind WhatsApp announcements community లో join అవ్వండి — live sessions, webinar links, recordings ఇక్కడే ముందుగా చెప్తాం.</p>' +
-      button(mmLink, 'Join the Mastermind community', '#25D366') +
-    '</div>';
   const appBox =
-    '<div style="border-top:1px solid #eee;margin-top:22px;padding-top:16px">' +
-      '<p style="margin:0">You can also add TIC AI to your phone, so your courses are one tap away.<br>' +
-      'TIC AI ని మీ phone home screen కి add చేసుకుంటే, courses ఒక్క tap లో open అవుతాయి.</p>' +
+    '<div style="border-top:1px solid #eee;margin-top:20px;padding-top:14px">' +
+      '<p style="margin:0">📱 Phone లో app గా add చేసుకోండి — ఒక్క tap లో open!</p>' +
       button(ACADEMY_APP_URL, 'Install the TIC AI app', '#B8892A') +
-      '<p style="font-size:13px;color:#47576B;margin:0">Android: tap the button, then "Install". iPhone: open the link in Safari, tap Share, then "Add to Home Screen".</p>' +
+      small('Android: "Install" నొక్కండి · iPhone: Safari లో open చేసి Share → "Add to Home Screen"') +
     '</div>';
 
   switch (key) {
     case 'welcome': return {
-      subject: '🎉 ' + (fullName ? first + ', you\'re in!' : 'You\'re in!') + ' See you on ' + dayShort,
+      subject: '🎉 ' + (fullName ? first + ', మీరు' : 'మీరు') + ' ఎదురుచూస్తున్న time వచ్చేసింది!',
       html: hi +
-            '<p><b>Congratulations on taking your first step to transform your business using AI!</b> Your seat is confirmed, and we\'re really glad you\'re joining us.<br>' +
-            'AI తో మీ business ని మార్చే మొదటి అడుగు వేసినందుకు అభినందనలు! మీ seat confirm అయింది.</p>' +
-            '<p>📅 <b>' + escape_(when) + '</b></p>' +
-            devices +
-            '<p>One thing to do now: join our WhatsApp community. That\'s where we share updates, and where you\'ll meet other business owners like you.<br>' +
-            'ఇప్పుడే మా WhatsApp community లో join అవ్వండి. Updates అక్కడే పెడతాం.</p>' +
+            '<p>మీ seat <b>confirm</b> ✅ AI తో మీ business ని next level కి తీసుకెళ్ళడానికి <b>excited గా ఉన్నారా?</b> 🚀</p>' +
+            dateLine + devices +
             button(s.community, 'Join the WhatsApp community', '#25D366') +
-            '<p>We\'ll email you the webinar link one hour before we start. If you have any question before then, just reply to this email.</p>',
+            small('Webinar link 1 గంట ముందు email లో వస్తుంది.'),
       waTemplate: 'sntg_welcome', waParams: [first, when, s.community]
     };
     case 'access': return {
-      subject: (fullName ? first + ', your' : 'Your') + ' complimentary TIC AI Academy access is ready',
+      subject: '🎁 ' + (fullName ? first + ', మీకో' : 'మీకో') + ' surprise gift!',
       html: hi +
-            '<p>As a workshop participant, you get <b>complimentary access to TIC AI Academy</b>, our learning website.<br>' +
-            'Workshop లో join అయినందుకు, మా learning website <b>TIC AI Academy</b> కి మీకు complimentary access ఇస్తున్నాం.</p>' +
-            loginBox('Temporary password: <code style="font-size:16px;background:#fff;border:1px solid #e3ca7d;border-radius:6px;padding:2px 8px">' + ACADEMY_TEMP_PASSWORD + '</code>') +
-            '<p>Once you\'re in, you can set your own password from "My account".<br>' +
-            'Login అయిన తర్వాత "My account" లో మీ సొంత password పెట్టుకోవచ్చు.</p>' +
-            '<p style="font-size:13px;color:#47576B">Already changed your password? Use yours. Forgot it? Tap "Forgot password?" on the login page.</p>' +
+            '<p>Workshop కి ముందే start చేయండి — <b>TIC AI Academy</b> కి మీకు <b>free access</b> 🎉</p>' +
+            loginBox('Password: ' + pwCode(ACADEMY_TEMP_PASSWORD)) +
+            small('Login అయ్యాక "My account" లో password మార్చుకోండి.') +
             appBox,
       waTemplate: null, waParams: []
     };
     case 'course': {
-      const loginUrl = ACADEMY_URL + 'login?email=' + encodeURIComponent(String(b.email || '').trim()) +
-                       '&next=' + encodeURIComponent('/courses') +
-                       (b.newAccount ? '#pw=' + encodeURIComponent(ACADEMY_TEMP_PASSWORD) : '');
       return {
-        subject: (fullName ? first + ', welcome' : 'Welcome') + ' to TICAI Mastermind',
+        subject: '🚀 ' + (fullName ? first + ', welcome' : 'Welcome') + ' to TICAI Mastermind!',
         html: hi +
-              '<p><b>Congratulations on taking the next step to transform your business using AI!</b> Your ₹4999 payment is received, and you are now a <b>TICAI Mastermind</b> member.<br>' +
-              'మీ ₹4999 payment అందింది. మీరు ఇప్పుడు <b>TICAI Mastermind</b> సభ్యులు.</p>' +
-              '<p>On TIC AI Academy you can now use <b>Live sessions</b> (recordings of every live session), Vyapar GPT and the Community. ' +
-              'The <b>courses will open soon</b> — we will announce it in the Mastermind WhatsApp community.<br>' +
-              'TIC AI Academy లో ఇప్పుడు <b>Live sessions</b> (ప్రతి live session recording), Vyapar GPT, Community వాడుకోవచ్చు. ' +
-              '<b>Courses త్వరలో open అవుతాయి</b> — Mastermind WhatsApp community లో చెప్తాం.</p>' +
-              mmCommunity +
+              '<p>మీ business ని AI తో transform చేసే <b>journey ఇప్పుడే మొదలైంది!</b> 🎉 ₹4999 payment అందింది.</p>' +
+              '<p><b>Ready now:</b> Live recordings · Vyapar GPT · Community. <b>Courses త్వరలో!</b></p>' +
+              '<p>Updates అన్నీ ముందుగా Mastermind community లో 👇</p>' +
+              button(mmLink, 'Join the Mastermind community', '#25D366') +
               loginBox(b.newAccount
-                ? 'Password: <code style="font-size:16px;background:#fff;border:1px solid #e3ca7d;border-radius:6px;padding:2px 8px">' + ACADEMY_TEMP_PASSWORD + '</code>'
-                : 'Password: your current password (forgot it? tap "Forgot password?" on the login page)') +
-              '<p style="font-size:13px;color:#47576B">Already logged in? Open <b>My account</b> and tap <b>refresh my access</b>, or log out and log in again.<br>' +
-              'ఇప్పటికే login అయి ఉంటే, <b>My account</b> లో <b>refresh my access</b> నొక్కండి.</p>' +
+                ? 'Password: ' + pwCode(ACADEMY_TEMP_PASSWORD)
+                : 'Password: మీ current password') +
+              small('ఇప్పటికే login అయి ఉంటే: <b>My account → refresh my access</b>.') +
               appBox,
         waTemplate: null, waParams: []
       };
     }
     case 'mmcommunity': return {
-      subject: (fullName ? first + ', join' : 'Join') + ' the TICAI Mastermind announcements community',
+      subject: '🔔 ' + (fullName ? first + ', Mastermind' : 'Mastermind') + ' updates ఇక్కడే!',
       html: hi +
-            '<p>As a <b>TICAI Mastermind</b> member, please join our new WhatsApp announcements community. ' +
-            'Live session dates, webinar links and new recordings are announced here first.<br>' +
-            '<b>TICAI Mastermind</b> సభ్యులుగా మా కొత్త WhatsApp announcements community లో join అవ్వండి. ' +
-            'Live sessions, webinar links, కొత్త recordings ఇక్కడే ముందుగా చెప్తాం.</p>' +
+            '<p>Live sessions, links, recordings — <b>అన్నీ ముందుగా</b> ఈ community లో. ఇప్పుడే join అవ్వండి 👇</p>' +
             button(mmLink, 'Join the Mastermind community', '#25D366') +
-            '<p style="font-size:13px;color:#47576B">Your recordings are on TIC AI Academy → Live sessions: ' +
-            '<a href="' + ACADEMY_URL + 'live">' + ACADEMY_URL.replace(/^https:\/\//, '') + 'live</a></p>',
+            small('Recordings: <a href="' + ACADEMY_URL + 'live">' + ACADEMY_URL.replace(/^https:\/\//, '') + 'live</a>'),
       waTemplate: null, waParams: []
     };
     case 'reminder': return {
-      subject: (fullName ? first + ', see' : 'See') + ' you tomorrow at ' + time,
+      subject: '⏰ ' + (fullName ? first + ', రేపే!' : 'రేపే!') + ' AI తో మీ business మారే రోజు',
       html: hi +
-            '<p>Just a friendly reminder: our workshop is <b>tomorrow</b>. We\'re looking forward to seeing you.<br>' +
-            'మన workshop <b>రేపే</b>. మిమ్మల్ని కలవడానికి ఎదురు చూస్తున్నాం.</p>' +
-            '<p>📅 <b>' + escape_(when) + '</b></p>' +
-            devices +
-            '<p>Please keep both charged and your internet on. We\'ll send the webinar link one hour before we start.</p>' +
-            button(s.community, 'Open the WhatsApp community', '#25D366'),
+            '<p><b>Countdown start!</b> 🔥 రేపు AI ని మీ business లో వాడటం <b>live గా</b> నేర్చుకుంటారు.</p>' +
+            dateLine + devices +
+            small('Webinar link 1 గంట ముందు వస్తుంది.'),
       waTemplate: 'sntg_reminder', waParams: [first, when]
     };
     case 'nudge': return {
       subject: (fullName ? first + ', see' : 'See') + ' you on ' + dayShort + ', ' + day + suffix + ' ' +
                Utilities.formatDate(start, 'Asia/Kolkata', 'MMMM') + ' at ' + time,
       html: hi +
-            '<p>A quick reminder: your seat for our workshop is confirmed, and we\'re looking forward to seeing you.<br>' +
-            'మీ workshop seat confirm అయింది. మిమ్మల్ని కలవడానికి ఎదురు చూస్తున్నాం.</p>' +
-            '<p>📅 <b>' + escape_(when) + '</b></p>' +
-            '<p>Please block this time in your calendar now.<br>ఈ సమయాన్ని ఇప్పుడే మీ calendar లో పెట్టుకోండి.</p>' +
-            devices +
-            '<p>We\'ll send the webinar link one hour before we start. If you haven\'t yet, join our WhatsApp community for updates:</p>' +
+            '<p>AI తో business నేర్చుకోవడానికి <b>excited గా ఉన్నారా?</b> 🚀 ఈ time ని <b>calendar లో block</b> చేసుకోండి 📌</p>' +
+            dateLine + devices +
             button(s.community, 'Join the WhatsApp community', '#25D366'),
       waTemplate: null, waParams: []
     };
     case 'live': return {
-      subject: (fullName ? first + ', we' : 'We') + ' start at ' + time + '. Here is your webinar link',
+      subject: '🔴 ' + (fullName ? first + ', మనం' : 'మనం') + ' live కి వెళ్తున్నాం! Your link inside',
       html: hi +
-            '<p>We start at <b>' + escape_(time) + '</b> today. Please join a few minutes early, so we can begin on time.<br>' +
-            'ఈరోజు <b>' + escape_(time) + '</b> కి మొదలుపెడతాం. కొన్ని నిమిషాలు ముందే join అవ్వండి.</p>' +
+            '<p>ఈరోజు <b>' + escape_(time) + '</b> కి start! 🚀 <b>5 నిమిషాలు ముందే</b> join అవ్వండి.</p>' +
             button(s.live, 'Join the webinar', '#004AAD') +
-            '<p style="color:#47576B">Webinar link: ' + escape_(s.live) + '</p>' +
-            devices +
-            '<p>See you shortly!</p>',
+            small('Link: ' + escape_(s.live)) +
+            devices,
       waTemplate: 'sntg_live_link', waParams: [first, time, s.live]
     };
     case 'thanks': return {
-      subject: 'Thank you for coming' + (fullName ? ', ' + first : ''),
+      subject: '💪 ' + (fullName ? first + ', you' : 'You') + ' did it!',
       html: hi +
-            '<p>Thank you for spending your morning with us. <b>We are proud of you</b> for joining the call, learning, and practicing techniques you can now use in your own business.<br>' +
-            'మాతో ఈ సమయం గడిపినందుకు ధన్యవాదాలు. Call లో join అయి, నేర్చుకుని, మీ business లో వాడగలిగే techniques practice చేసినందుకు <b>మీ గురించి గర్వంగా ఉంది</b>.</p>' +
-            '<p>Start with one small task this week, and keep going from there.<br>' +
-            'ఈ వారం ఒక చిన్న పనితో మొదలుపెట్టండి.</p>' +
-            '<p>Stay in the WhatsApp community. We keep sharing tips there, and it\'s a good place to ask when you get stuck.</p>' +
+            '<p>ఈరోజు మీరు AI తో <b>నిజంగా పని చేశారు</b> — we\'re proud of you! 🎉</p>' +
+            '<p><b>Next step:</b> ఈ వారం ఒక్క task AI తో చేయండి. Doubts? Community లో అడగండి 👇</p>' +
             button(s.community, 'WhatsApp community', '#25D366'),
       waTemplate: 'sntg_thank_you', waParams: [first, s.feedback || s.community]
     };
@@ -912,9 +861,9 @@ function message_(key, b, s, start) {
 
 function emailLayout_(inner) {
   return '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#04101F;max-width:560px">' +
-         inner + '<p style="margin-top:26px">Regards,<br><b>Team TIC AI</b><br>' +
+         inner + '<p style="margin-top:22px"><b>Team TIC AI</b> 🚀<br>' +
          '<span style="color:#47576B;font-size:13px">Telugu International Council for AI in Business</span></p>' +
-         '<p style="color:#7A8CA3;font-size:12px">Have a question? Just reply to this email. We read every reply.</p></div>';
+         '<p style="color:#7A8CA3;font-size:12px">Questions? ఈ email కి reply చేయండి.</p></div>';
 }
 
 /** Emails you once a day if the webinar-link stage is due but the webinar link is empty. */
